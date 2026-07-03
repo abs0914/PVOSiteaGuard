@@ -1,0 +1,27 @@
+# PVO SiteGuard — MediaMTX systemd unit
+# Place at /etc/systemd/system/mediamtx.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now mediamtx
+
+[Unit]
+Description=MediaMTX media server (PVO SiteGuard)
+After=network.target
+
+[Service]
+Type=simple
+User=mediamtx
+Group=mediamtx
+ExecStart=/opt/mediamtx/mediamtx /opt/mediamtx/mediamtx.yml
+WorkingDirectory=/opt/mediamtx
+Restart=on-failure
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/mediamtx
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

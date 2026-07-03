@@ -1,0 +1,70 @@
+# ─── PVO SiteGuard — MediaMTX configuration ────────────────────────
+# Place at /opt/mediamtx/mediamtx.yml
+# Camera paths are added dynamically by the backend via the control API;
+# no static camera paths are needed here.
+
+###############################################
+# Logging
+logLevel: info
+logDestinations: [stdout]
+
+###############################################
+# Control API — used by the SiteGuard backend to add/remove camera paths.
+# MUST stay bound to localhost only.
+api: yes
+apiAddress: 127.0.0.1:9997
+
+###############################################
+# Authentication — every playback request is validated against the
+# SiteGuard backend, which checks the short-lived stream token carried
+# in the URL query string (?token=...).
+authMethod: http
+authHTTPAddress: http://127.0.0.1:4000/api/internal/stream-auth
+# Internal source connections (MediaMTX pulling RTSP from cameras) are
+# exempted; the backend also approves loopback publishers.
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+###############################################
+# RTSP — used ONLY to pull from cameras (outbound). No external RTSP
+# clients should connect here; keep the port firewalled from the internet.
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+
+###############################################
+# WebRTC (WHEP) — low-latency playback, proxied by Nginx at /webrtc/
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+webrtcEncryption: no          # TLS is terminated by Nginx
+webrtcAllowOrigin: '*'        # Nginx restricts the public origin
+webrtcLocalUDPAddress: :8189  # ICE/media port — open UDP 8189 in the firewall
+# Set to the VPS public IP so ICE candidates are reachable through NAT:
+webrtcAdditionalHosts: [203.0.113.10]
+
+###############################################
+# HLS — fallback playback, proxied by Nginx at /hls/
+hls: yes
+hlsAddress: 127.0.0.1:8888
+hlsEncryption: no
+hlsAllowOrigin: '*'
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+
+###############################################
+# Disable unused protocols
+rtmp: no
+srt: no
+
+###############################################
+# Path defaults — cameras are registered dynamically as cam_<id> with:
+#   source: rtsp://<camera credentials>@<host>/<path>
+#   sourceOnDemand: yes   (stream pulled only while someone is watching)
+pathDefaults:
+  sourceOnDemand: yes
+  sourceOnDemandStartTimeout: 10s
+  sourceOnDemandCloseAfter: 30s
+
+paths: {}
